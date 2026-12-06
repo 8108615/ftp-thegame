@@ -54,13 +54,18 @@ class RoleController extends Controller
     {
         $this->authorize('Editar permisos de rol');
         $rol = Role::findOrFail($id);
-        
-        // Sincronizamos usando $request->permisos para estandarizar con la vista
+
+        // Si intentan modificar al SUPER ADMIN
+        if ($rol->name === 'SUPER ADMIN') {
+            return redirect()->route('admin.roles.index')
+                ->with('warning', 'Los permisos del SUPER ADMIN son totales e inalterables.');
+        }
+
+        // Sincronizamos los permisos
         $rol->syncPermissions($request->permisos ?? []);
 
         return redirect()->route('admin.roles.index')
-            ->with('mensaje', 'Permisos actualizados correctamente.')
-            ->with('icono', 'success');
+            ->with('success', 'Permisos actualizados correctamente.');
     }
 
     public function permisos(string $id)
@@ -81,11 +86,16 @@ class RoleController extends Controller
     public function updatePermisos(Request $request, string $id)
     {
         $rol = Role::findOrFail($id);
+
+        if ($rol->name === 'SUPER ADMIN') {
+            return redirect()->route('admin.roles.index')
+                ->with('warning', 'Los permisos del SUPER ADMIN son totales e inalterables.');
+        }
+
         $rol->syncPermissions($request->permisos ?? []);
 
         return redirect()->route('admin.roles.index')
-            ->with('mensaje', 'Permisos actualizados correctamente.')
-            ->with('icono', 'success');
+            ->with('success', 'Permisos actualizados correctamente.');
     }
 
     public function store(Request $request)
@@ -124,6 +134,14 @@ class RoleController extends Controller
 
         $role = Role::query()->findOrFail($id);
 
+        // Protección: No permitir cambiar el nombre del rol SUPER ADMIN
+        if ($role->name === 'SUPER ADMIN') {
+            return redirect()
+                ->route('admin.roles.index')
+                ->with('error', 'No es posible modificar el nombre del rol SUPER ADMIN.')
+                ->with('icono', 'error');
+        }
+
         $request->merge([
             'name' => mb_strtoupper(trim((string) $request->input('name')), 'UTF-8'),
         ]);
@@ -146,6 +164,7 @@ class RoleController extends Controller
         return redirect()
             ->route('admin.roles.index')
             ->with('success', 'Rol actualizado correctamente.');
+            
     }
 
     public function destroy(string $id)

@@ -88,8 +88,19 @@
                                             <td>{{ optional($user->roles->first())->name ?? 'Sin rol' }}</td>
                                             <td>
                                                 @can('Actualizar usuario')
-                                                    <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal"
-                                                        data-bs-target="#editUserModal-{{ $user->id }}">
+                                                    @php
+                                                        $isTargetSuperAdmin = $user->hasRole('SUPER ADMIN');
+                                                        $isCurrentSuperAdmin = auth()->user()->hasRole('SUPER ADMIN');
+                                                        // Si el usuario de la fila es Super Admin y tú NO eres Super Admin, bloqueamos la edición
+                                                        $disableEdit = $isTargetSuperAdmin && !$isCurrentSuperAdmin;
+                                                    @endphp
+
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-success {{ $disableEdit ? 'disabled' : '' }}"
+                                                        data-bs-toggle="{{ $disableEdit ? '' : 'modal' }}"
+                                                        data-bs-target="{{ $disableEdit ? '' : '#editUserModal-' . $user->id }}"
+                                                        {{ $disableEdit ? 'disabled' : '' }}
+                                                        title="{{ $disableEdit ? 'Solo un SUPER ADMIN puede modificar a otro SUPER ADMIN' : 'Editar usuario' }}">
                                                         <i class="bi bi-pencil-square"></i>
                                                     </button>
                                                 @endcan
@@ -99,7 +110,7 @@
                                                     @php
                                                         // Verificamos si es el mismo usuario logueado O si el usuario en la fila es Super Admin
                                                         $isSelf = (int) $user->id === (int) auth()->id();
-                                                        $isSuperAdmin = $user->hasRole('Super Admin');
+                                                        $isSuperAdmin = $user->hasRole('SUPER ADMIN');
                                                         $isDisabled = $isSelf || $isSuperAdmin;
                                                     @endphp
 

@@ -107,12 +107,13 @@ class UserController extends Controller
         $this->authorize('Actualizar usuario'); // Sincronizado
 
         $user = User::query()->findOrFail($id);
+        $currentUser = auth()->user();
 
-        if ($user->hasRole('SUPER ADMIN')) {
-            $currentRole = $user->roles->first();
-            if ($currentRole) {
-                $request->merge(['role_id' => $currentRole->id]);
-            }
+       
+        if ($user->hasRole('SUPER ADMIN') && !$currentUser->hasRole('SUPER ADMIN')) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with('error', 'No tienes permisos para modificar a un usuario con rol de SUPER ADMIN.');
         }
 
         $validator = Validator::make($request->all(), [
